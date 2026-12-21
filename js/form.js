@@ -1,3 +1,4 @@
+import { initPhotoUpload } from './upload-photo.js';
 import { resetScale } from './scale.js';
 import { resetEffects } from './effect.js';
 
@@ -87,6 +88,7 @@ const onFormSubmit = (evt) => {
   }
 };
 
+initPhotoUpload();
 fileField.addEventListener('change', onFileInputChange);
 cancelButton.addEventListener('click', onCancelButtonClick);
 form.addEventListener('submit', onFormSubmit);
