@@ -1,12 +1,13 @@
-import { getData } from './api.js';
-import { renderThumbnails } from './thumbnails.js';
-import { showDataErrorMessage } from './message.js';
-import './form.js';
+import { getPhotos } from './api.js';
+import { initThumbnails } from './thumbnails.js';
+import { initFilters } from './filters.js';
+import { initForm } from './form.js';
+import { showDataError } from './message.js';
 
-getData()
-  .then((photos) => {
-    renderThumbnails(photos);
-  })
-  .catch((err) => {
-    showDataErrorMessage(err.message);
-  });
+const onPhotosLoad = (photos) => {
+  const onFilterChange = initThumbnails(photos);
+  initFilters(photos, onFilterChange);
+};
+
+initForm();
+getPhotos().then(onPhotosLoad).catch(showDataError);

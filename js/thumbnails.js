@@ -1,33 +1,42 @@
 import { openBigPicture } from './full-picture.js';
 
-const picturesContainer = document.querySelector('.pictures');
+const picturesContainer = document.querySelector('.pictures__list');
 const pictureTemplate = document.querySelector('#picture').content.querySelector('.picture');
 
-const createThumbnail = (photo) => {
+const createThumbnail = ({ url, description, likes, comments }, index) => {
   const thumbnail = pictureTemplate.cloneNode(true);
   const image = thumbnail.querySelector('.picture__img');
 
-  image.src = photo.url;
-  image.alt = photo.description;
-  thumbnail.querySelector('.picture__likes').textContent = photo.likes;
-  thumbnail.querySelector('.picture__comments').textContent = photo.comments.length;
-
-  thumbnail.addEventListener('click', (evt) => {
-    evt.preventDefault();
-    openBigPicture(photo);
-  });
+  thumbnail.dataset.index = index;
+  image.src = url;
+  image.alt = description;
+  thumbnail.querySelector('.picture__likes').textContent = likes;
+  thumbnail.querySelector('.picture__comments').textContent = comments.length;
 
   return thumbnail;
 };
 
-const renderThumbnails = (photos) => {
-  const fragment = document.createDocumentFragment();
-
-  photos.forEach((photo) => {
-    fragment.append(createThumbnail(photo));
+const initThumbnails = (photos) => {
+  const thumbnails = new Map();
+  photos.forEach((photo, index) => {
+    thumbnails.set(photo, createThumbnail(photo, index));
   });
 
-  picturesContainer.append(fragment);
+  const onPicturesClick = (evt) => {
+    const thumbnail = evt.target.closest('.picture');
+    if (thumbnail) {
+      evt.preventDefault();
+      openBigPicture(photos[thumbnail.dataset.index], thumbnail);
+    }
+  };
+
+  const onFilterChange = (filteredPhotos) => {
+    picturesContainer.replaceChildren(...filteredPhotos.map((photo) => thumbnails.get(photo)));
+  };
+
+  picturesContainer.replaceChildren(...thumbnails.values());
+  picturesContainer.addEventListener('click', onPicturesClick);
+  return onFilterChange;
 };
 
-export { renderThumbnails };
+export { initThumbnails };

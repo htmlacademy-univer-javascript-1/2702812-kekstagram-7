@@ -1,8 +1,9 @@
+import { debounce } from './util.js';
+
 const RANDOM_PHOTOS_COUNT = 10;
 const DEBOUNCE_DELAY = 500;
 
 const FilterId = {
-  DEFAULT: 'filter-default',
   RANDOM: 'filter-random',
   DISCUSSED: 'filter-discussed',
 };
@@ -10,55 +11,54 @@ const FilterId = {
 const filtersContainer = document.querySelector('.img-filters');
 const filtersForm = filtersContainer.querySelector('.img-filters__form');
 
-const shufflePhotos = (photos) => {
-  const copy = photos.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, RANDOM_PHOTOS_COUNT);
+const getRandomPhotos = (photos) => {
+  const remainingPhotos = photos.slice();
+  const count = Math.min(RANDOM_PHOTOS_COUNT, photos.length);
+
+  return Array.from({ length: count }, () => {
+    const index = Math.floor(Math.random() * remainingPhotos.length);
+    const photo = remainingPhotos[index];
+    remainingPhotos[index] = remainingPhotos[remainingPhotos.length - 1];
+    remainingPhotos.pop();
+    return photo;
+  });
 };
 
-const sortByCommentsDesc = (photos) =>
-  photos.slice().sort((a, b) => b.comments.length - a.comments.length);
+const comparePhotos = (firstPhoto, secondPhoto) => secondPhoto.comments.length - firstPhoto.comments.length;
 
-const getFilteredPhotos = (photos, filterId) => {
-  switch (filterId) {
-    case FilterId.RANDOM:
-      return shufflePhotos(photos);
-    case FilterId.DISCUSSED:
-      return sortByCommentsDesc(photos);
-    case FilterId.DEFAULT:
-    default:
-      return photos.slice();
-  }
-};
+const initFilters = (photos, onFilterChange) => {
+  const discussedPhotos = photos.slice().sort(comparePhotos);
+  let activeButton = filtersForm.querySelector('.img-filters__button--active');
 
-export const showFilters = () => {
-  filtersContainer.classList.remove('img-filters--inactive');
-};
+  const getFilteredPhotos = () => {
+    switch (activeButton.id) {
+      case FilterId.RANDOM:
+        return getRandomPhotos(photos);
+      case FilterId.DISCUSSED:
+        return discussedPhotos;
+      default:
+        return photos;
+    }
+  };
 
-export const initFilters = (photos, debounceFn, onFilterChange) => {
-  const activeButton = filtersForm.querySelector('.img-filters__button--active');
-  let activeFilterId = activeButton ? activeButton.id : FilterId.DEFAULT;
-
-  const debouncedRender = debounceFn((filterId) => {
-    onFilterChange(getFilteredPhotos(photos, filterId));
+  const updatePhotos = debounce(() => {
+    onFilterChange(getFilteredPhotos());
   }, DEBOUNCE_DELAY);
 
-  filtersForm.addEventListener('click', (evt) => {
+  const onFiltersClick = (evt) => {
     const button = evt.target.closest('.img-filters__button');
-    if (!button || button.id === activeFilterId) {
+    if (!button || button === activeButton) {
       return;
     }
 
-    activeFilterId = button.id;
-    const currentActive = filtersForm.querySelector('.img-filters__button--active');
-    if (currentActive) {
-      currentActive.classList.remove('img-filters__button--active');
-    }
+    activeButton.classList.remove('img-filters__button--active');
     button.classList.add('img-filters__button--active');
+    activeButton = button;
+    updatePhotos();
+  };
 
-    debouncedRender(button.id);
-  });
+  filtersForm.addEventListener('click', onFiltersClick);
+  filtersContainer.classList.remove('img-filters--inactive');
 };
+
+export { initFilters };

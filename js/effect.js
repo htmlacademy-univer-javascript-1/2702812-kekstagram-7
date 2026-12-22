@@ -1,127 +1,61 @@
-const EFFECTS = [
-  {
-    name: 'none',
-    style: 'none',
-    min: 0,
-    max: 100,
-    step: 1,
-    unit: '',
-  },
-  {
-    name: 'chrome',
-    style: 'grayscale',
-    min: 0,
-    max: 1,
-    step: 0.1,
-    unit: '',
-  },
-  {
-    name: 'sepia',
-    style: 'sepia',
-    min: 0,
-    max: 1,
-    step: 0.1,
-    unit: '',
-  },
-  {
-    name: 'marvin',
-    style: 'invert',
-    min: 0,
-    max: 100,
-    step: 1,
-    unit: '%',
-  },
-  {
-    name: 'phobos',
-    style: 'blur',
-    min: 0,
-    max: 3,
-    step: 0.1,
-    unit: 'px',
-  },
-  {
-    name: 'heat',
-    style: 'brightness',
-    min: 1,
-    max: 3,
-    step: 0.1,
-    unit: '',
-  },
-];
+import { preview } from './upload-photo.js';
 
-const DEFAULT_EFFECT = EFFECTS[0];
-let chosenEffect = DEFAULT_EFFECT;
+const effects = {
+  chrome: { filter: 'grayscale', min: 0, max: 1, step: 0.1, unit: '' },
+  sepia: { filter: 'sepia', min: 0, max: 1, step: 0.1, unit: '' },
+  marvin: { filter: 'invert', min: 0, max: 100, step: 1, unit: '%' },
+  phobos: { filter: 'blur', min: 0, max: 3, step: 0.1, unit: 'px' },
+  heat: { filter: 'brightness', min: 1, max: 3, step: 0.1, unit: '' },
+};
 
-const imageElement = document.querySelector('.img-upload__preview img');
-const effectsElement = document.querySelector('.effects');
-const sliderElement = document.querySelector('.effect-level__slider');
+const effectsList = document.querySelector('.effects__list');
+const slider = document.querySelector('.effect-level__slider');
 const sliderContainer = document.querySelector('.img-upload__effect-level');
-const effectLevelInput = document.querySelector('.effect-level__value');
+const levelInput = document.querySelector('.effect-level__value');
 
-const isDefault = () => chosenEffect === DEFAULT_EFFECT;
+let currentEffect;
 
-const showSlider = () => {
-  sliderContainer.classList.remove('hidden');
-};
-
-const hideSlider = () => {
-  sliderContainer.classList.add('hidden');
-};
-
-const updateSlider = () => {
-  sliderElement.noUiSlider.updateOptions({
-    range: {
-      min: chosenEffect.min,
-      max: chosenEffect.max,
-    },
-    step: chosenEffect.step,
-    start: chosenEffect.max,
-  });
-
-  if (isDefault()) {
-    hideSlider();
-  } else {
-    showSlider();
-  }
-};
-
-const onEffectsChange = (evt) => {
-  if (!evt.target.classList.contains('effects__radio')) {
-    return;
-  }
-  chosenEffect = EFFECTS.find((effect) => effect.name === evt.target.value);
-  imageElement.className = `effects__preview--${chosenEffect.name}`;
-  updateSlider();
-};
-
-const onSliderUpdate = () => {
-  const sliderValue = sliderElement.noUiSlider.get();
-  if (isDefault()) {
-    imageElement.style.filter = DEFAULT_EFFECT.style;
-  } else {
-    imageElement.style.filter = `${chosenEffect.style}(${sliderValue}${chosenEffect.unit})`;
-  }
-  effectLevelInput.value = sliderValue;
+const onSliderUpdate = (values) => {
+  const value = Number(values[0]);
+  levelInput.value = value;
+  preview.style.filter = `${currentEffect.filter}(${value}${currentEffect.unit})`;
 };
 
 const resetEffects = () => {
-  chosenEffect = DEFAULT_EFFECT;
-  updateSlider();
+  if (slider.noUiSlider) {
+    slider.noUiSlider.destroy();
+  }
+  sliderContainer.classList.add('hidden');
+  preview.style.filter = '';
+  levelInput.value = levelInput.defaultValue;
 };
 
-window.noUiSlider.create(sliderElement, {
-  range: {
-    min: DEFAULT_EFFECT.min,
-    max: DEFAULT_EFFECT.max,
-  },
-  start: DEFAULT_EFFECT.max,
-  step: DEFAULT_EFFECT.step,
-  connect: 'lower',
-});
+const setEffect = (effect) => {
+  currentEffect = effect;
+  const { min, max, step } = effect;
+  const options = { range: { min, max }, step, start: max };
 
-hideSlider();
+  if (slider.noUiSlider) {
+    slider.noUiSlider.updateOptions(options);
+    return;
+  }
 
-effectsElement.addEventListener('change', onEffectsChange);
-sliderElement.noUiSlider.on('update', onSliderUpdate);
+  sliderContainer.classList.remove('hidden');
+  noUiSlider.create(slider, { ...options, connect: 'lower' });
+  slider.noUiSlider.on('update', onSliderUpdate);
+};
 
-export { resetEffects };
+const onEffectsChange = (evt) => {
+  const effect = effects[evt.target.value];
+  if (effect) {
+    setEffect(effect);
+    return;
+  }
+  resetEffects();
+};
+
+const initEffects = (signal) => {
+  effectsList.addEventListener('change', onEffectsChange, { signal });
+};
+
+export { initEffects, resetEffects };
